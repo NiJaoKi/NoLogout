@@ -1,0 +1,13 @@
+{
+  "name": "no-logout-game-server",
+  "version": "1.0.0",
+  "description": "Сервер для игры No Logout — раздаёт статические файлы",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {}
+}

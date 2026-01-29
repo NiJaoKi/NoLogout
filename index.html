@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>No Logout: Idle Fantasy RPG</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Outro / концовка при смерти -->
+    <div id="outroScreen" class="outro-screen hidden">
+        <div class="outro-backdrop"></div>
+        <div class="outro-content">
+            <div class="outro-logo">NO LOGOUT</div>
+            <div class="outro-title">Вы пали</div>
+            <div class="outro-text">Персонаж уничтожен. Эйзергейт не прощает ошибок.</div>
+            <button type="button" id="outroRestartBtn" class="sao-btn sao-btn-primary outro-restart">Начать заново</button>
+        </div>
+    </div>
+
+    <!-- Интро / заставка -->
+    <div id="introScreen" class="intro-screen hidden">
+        <div class="intro-backdrop"></div>
+        <div class="intro-content">
+            <div class="intro-logo">NO LOGOUT</div>
+            <div class="intro-subtitle">Idle Fantasy RPG</div>
+            <div class="intro-tagline">Эйзергейт ждёт. Выбери класс — начни путь.</div>
+            <button type="button" id="introContinueBtn" class="sao-btn sao-btn-primary intro-continue">Продолжить</button>
+        </div>
+    </div>
+
+    <!-- Экран создания персонажа -->
+    <div id="characterCreation" class="character-creation-screen hidden">
+        <div class="creation-container">
+            <h1 class="sao-title">NO LOGOUT</h1>
+            <h2 class="sao-subtitle">Idle Fantasy RPG · Создание персонажа</h2>
+            
+            <div class="creation-form">
+                <div class="form-group">
+                    <label>Имя персонажа:</label>
+                    <input type="text" id="charNameInput" placeholder="Введите имя" maxlength="20" class="sao-input">
+                </div>
+                
+                <div class="form-group">
+                    <label>Выберите класс:</label>
+                    <div class="class-selection" id="classSelection">
+                        <!-- Будет заполнено через JS -->
+                    </div>
+                </div>
+                
+                <div class="class-preview" id="classPreview">
+                    <div class="class-preview-portrait" id="classPreviewPortrait"></div>
+                    <h3>Описание класса</h3>
+                    <p id="classDescription">Выберите класс для просмотра описания</p>
+                    <div class="class-stats" id="classStats"></div>
+                </div>
+                
+                <button id="createCharacterBtn" class="sao-btn sao-btn-primary" disabled>Создать персонажа</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной игровой экран -->
+    <div id="gameScreen" class="game-screen hidden">
+        <div class="sao-hud">
+            <div class="hud-top">
+                <div class="hud-player-info">
+                    <div class="player-name" id="hudPlayerName">Игрок</div>
+                    <div class="player-class" id="hudPlayerClass">Класс</div>
+                    <div class="player-level">LV. <span id="hudPlayerLevel">1</span></div>
+                    <div class="hud-curse-luck hidden" id="hudCurseLuck">★★★★★ Проклятие удачи: MAX</div>
+                </div>
+                <div class="hud-stats">
+                    <div class="stat-bar">
+                        <div class="stat-label">HP</div>
+                        <div class="bar-container hp-bar-container">
+                            <div class="bar-fill hp-bar" id="hudHPBar"></div>
+                            <span class="bar-text" id="hudHPText">100/100</span>
+                        </div>
+                    </div>
+                    <div class="stat-bar">
+                        <div class="stat-label">EXP</div>
+                        <div class="bar-container exp-bar-container">
+                            <div class="bar-fill exp-bar" id="hudEXPBar"></div>
+                            <span class="bar-text" id="hudEXPText">0/100</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hud-resources">
+                    <div class="resource-item">
+                        <span class="resource-icon">💰</span>
+                        <span id="hudGold">0</span>
+                    </div>
+                    <div class="resource-item">
+                        <span class="resource-icon">🏦</span>
+                        <span id="hudBankGold">0</span>
+                    </div>
+                    <button class="resource-item" id="resetSaveBtn" title="Сбросить сохранение" style="cursor:pointer;">
+                        <span class="resource-icon">🗑️</span>
+                        <span>Сброс</span>
+                    </button>
+                    <button class="resource-item" id="adminFloatBtn" title="Системный администратор" style="cursor:pointer;">
+                        <span class="resource-icon">🛠️</span>
+                        <span>Админ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="game-container">
+            <!-- Левая панель - Персонаж с подвкладками -->
+            <div class="left-panel">
+                <section class="sao-panel character-panel">
+                    <h2 class="sao-panel-title">Персонаж</h2>
+                    <div class="character-display">
+                        <div class="character-avatar" id="characterAvatar">⚔️</div>
+                        <div class="character-details">
+                            <div class="detail-row">
+                                <span>Атака:</span>
+                                <span id="playerAttack">10</span>
+                            </div>
+                            <div class="detail-row">
+                                <span>Защита:</span>
+                                <span id="playerDefense">5</span>
+                            </div>
+                            <div class="detail-row">
+                                <span>Крит. шанс:</span>
+                                <span id="playerCrit">5%</span>
+                            </div>
+                            <div class="detail-row">
+                                <span id="playerLuckLabel">Удача:</span>
+                                <span id="playerLuck">0</span>
+                            </div>
+                            <div class="detail-row">
+                                <span>Очки характеристик:</span>
+                                <span id="playerStatPoints">0</span>
+                            </div>
+                        </div>
+                        <button class="sao-btn sao-btn-action" onclick="openStatsModal()" style="margin-top: 10px; width: 100%;">📊 Прокачка</button>
+                    </div>
+                    <div class="character-tabs">
+                        <button type="button" class="character-tab active" data-tab="statistics" id="characterTabBtnStatistics">Статистика</button>
+                        <button type="button" class="character-tab" data-tab="skills" id="characterTabBtnSkills">Навыки</button>
+                        <button type="button" class="character-tab" data-tab="inventory" id="characterTabBtnInventory">Инвентарь</button>
+                        <button type="button" class="character-tab" data-tab="equipment" id="characterTabBtnEquipment">Экипировка</button>
+                        <button type="button" class="character-tab" data-tab="quests" id="characterTabBtnQuests">Задания</button>
+                    </div>
+                    <div class="character-tab-content">
+                        <div id="characterTabStatistics" class="character-tab-pane active">
+                            <div class="skills-list" id="statisticsList"></div>
+                        </div>
+                        <div id="characterTabSkills" class="character-tab-pane">
+                            <div class="skills-list" id="skillsList"></div>
+                        </div>
+                        <div id="characterTabInventory" class="character-tab-pane">
+                            <div class="inventory-grid" id="inventoryGrid"></div>
+                        </div>
+                        <div id="characterTabEquipment" class="character-tab-pane">
+                            <div class="equipment-slots">
+                                <div class="equip-slot" data-slot="weapon">
+                                    <div class="equip-slot-label">Оружие</div>
+                                    <div class="equip-slot-item" id="equipWeapon">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="armor">
+                                    <div class="equip-slot-label">Броня</div>
+                                    <div class="equip-slot-item" id="equipArmor">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="ring1">
+                                    <div class="equip-slot-label">Кольцо 1</div>
+                                    <div class="equip-slot-item" id="equipRing1">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="ring2">
+                                    <div class="equip-slot-label">Кольцо 2</div>
+                                    <div class="equip-slot-item" id="equipRing2">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="necklace">
+                                    <div class="equip-slot-label">Ожерелье</div>
+                                    <div class="equip-slot-item" id="equipNecklace">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="bracelet1">
+                                    <div class="equip-slot-label">Браслет 1</div>
+                                    <div class="equip-slot-item" id="equipBracelet1">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="bracelet2">
+                                    <div class="equip-slot-label">Браслет 2</div>
+                                    <div class="equip-slot-item" id="equipBracelet2">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="earring1">
+                                    <div class="equip-slot-label">Серьга 1</div>
+                                    <div class="equip-slot-item" id="equipEarring1">-</div>
+                                </div>
+                                <div class="equip-slot" data-slot="earring2">
+                                    <div class="equip-slot-label">Серьга 2</div>
+                                    <div class="equip-slot-item" id="equipEarring2">-</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="characterTabQuests" class="character-tab-pane">
+                            <div class="character-quests-content" id="characterQuestsContent"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Центральная панель - Город или Бой -->
+            <div class="center-panel">
+                <!-- Карта города -->
+                <div id="cityView" class="city-view">
+                    <section class="sao-panel city-map-panel">
+                        <h2 class="sao-panel-title">Эфирные врата (Эйзергейт)</h2>
+                        <div class="city-map" id="cityMap">
+                            <!-- Будет заполнено через JS -->
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Экран боя -->
+                <div id="combatView" class="combat-view hidden">
+                    <section class="sao-panel dungeon-panel">
+                        <h2 class="sao-panel-title" id="dungeonTitle">Подземелье</h2>
+                        <div class="dungeon-locations" id="dungeonLocations">
+                            <!-- Будет заполнено через JS -->
+                        </div>
+                    </section>
+                    <section class="sao-panel combat-panel">
+                        <h2 class="sao-panel-title">Бой</h2>
+                        <div class="combat-area">
+                            <div class="enemy-display" id="enemyDisplay">
+                                <div class="enemy-icon" id="enemyIcon">👹</div>
+                                <div class="enemy-name" id="enemyName">Гоблин</div>
+                                <div class="enemy-level">LV. <span id="enemyLevel">1</span></div>
+                                <div class="enemy-type" id="enemyType"></div>
+                                <div class="boss-hp-bars" id="bossHPBars"></div>
+                                <div class="hp-bar-container">
+                                    <div class="hp-bar enemy-hp-bar" id="enemyHPBar"></div>
+                                    <span class="hp-text" id="enemyHPText">50/50</span>
+                                </div>
+                            </div>
+                            <section id="combatActionsPanel" class="sao-panel actions-panel combat-actions-panel hidden">
+                                <h2 class="sao-panel-title">Действия</h2>
+                                <div class="action-buttons">
+                                    <div class="combat-main-actions">
+                                        <button id="manualFight" class="sao-btn sao-btn-action">⚔️ Атака</button>
+                                        <button id="toggleAutoFight" class="sao-btn sao-btn-action">▶️ Автобой</button>
+                                        <button id="usePotionBtn" class="sao-btn sao-btn-action">🧪 Зелье</button>
+                                    </div>
+                                    <div class="combat-secondary-actions">
+                                        <button id="fleeCombatBtn" class="sao-btn sao-btn-secondary">🏃 Сбежать</button>
+                                        <button id="returnToCityBtn" class="sao-btn sao-btn-secondary">🏙 В город</button>
+                                    </div>
+                                </div>
+                            </section>
+                            <div class="combat-log" id="combatLog"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Правая панель - Локации и информация -->
+            <div class="right-panel">
+                <section class="sao-panel location-panel">
+                    <h2 class="sao-panel-title">Локации</h2>
+                    <div class="location-list" id="locationList">
+                        <!-- Будет заполнено через JS -->
+                    </div>
+                </section>
+
+                <section class="sao-panel quests-panel">
+                    <h2 class="sao-panel-title">Задания</h2>
+                    <div class="quests-tabs">
+                        <button class="quests-tab active" data-tab="active" id="questsTabActive">Активные</button>
+                        <button class="quests-tab" data-tab="completed" id="questsTabCompleted">Выполненные</button>
+                        <button class="quests-tab" data-tab="failed" id="questsTabFailed">Проваленные</button>
+                    </div>
+                    <div class="quests-list" id="questsList">
+                        <!-- Будет заполнено через JS -->
+                    </div>
+                </section>
+
+                <section class="sao-panel encyclopedia-panel">
+                    <h2 class="sao-panel-title">Энциклопедия</h2>
+                    <button class="sao-btn sao-btn-action" onclick="openEncyclopedia()">📖 Открыть</button>
+                </section>
+            </div>
+        </div>
+
+        <!-- Плавающая иконка чата (правый нижний угол) -->
+        <button type="button" class="chat-float-btn" id="chatFloatBtn" title="Открыть чат" aria-label="Открыть чат">💬</button>
+    </div>
+
+    <!-- Модальное окно чата -->
+    <div id="chatModal" class="modal hidden">
+        <div class="modal-content sao-panel chat-modal">
+            <span class="modal-close" id="chatCloseBtn">&times;</span>
+            <h2 class="chat-modal-title">💬 Чат</h2>
+            <p class="chat-modal-hint">НПС общаются друг с другом и могут отвечать на ваши вопросы (подземелье, мобы, гильдия, оружие, зелья, квесты, город, банк, порт, уровень, навыки, экипировка). Более 1000 предгенерированных диалогов.</p>
+            <div class="chat-messages" id="chatMessagesList"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" class="sao-input chat-input" placeholder="Написать сообщение..." maxlength="300" autocomplete="off">
+                <button type="button" class="sao-btn sao-btn-action" id="chatSendBtn">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальные окна для локаций -->
+    <div id="locationModal" class="modal hidden">
+        <div class="modal-content sao-panel">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно энциклопедии -->
+    <div id="encyclopediaModal" class="modal hidden">
+        <div class="modal-content sao-panel encyclopedia-modal">
+            <span class="modal-close" id="encyclopediaClose">&times;</span>
+            <h2>📖 Энциклопедия</h2>
+            <div class="encyclopedia-book">
+                <div class="encyclopedia-tabs">
+                    <button class="encyclopedia-tab active" data-tab="classes" id="encyclopediaTabClasses">Классы</button>
+                    <button class="encyclopedia-tab" data-tab="mobs" id="encyclopediaTabMobs">Мобы</button>
+                    <button class="encyclopedia-tab" data-tab="bosses" id="encyclopediaTabBosses">Боссы</button>
+                </div>
+                <div class="encyclopedia-mobs-subtabs" id="encyclopediaMobsSubtabs" style="display: none;">
+                    <button class="encyclopedia-subtab active" data-subtab="normal" id="encyclopediaSubtabNormal">Обычные</button>
+                    <button class="encyclopedia-subtab" data-subtab="elite" id="encyclopediaSubtabElite">Элитные моббы</button>
+                </div>
+                <div class="encyclopedia-book-pages">
+                    <div class="encyclopedia-page-left" id="encyclopediaPageLeft">
+                        <!-- Левая страница - изображение -->
+                    </div>
+                    <div class="encyclopedia-page-right" id="encyclopediaPageRight">
+                        <!-- Правая страница - информация -->
+                    </div>
+                </div>
+                <div class="encyclopedia-list" id="encyclopediaList">
+                    <!-- Список для выбора -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно инвентаря -->
+    <div id="inventoryModal" class="modal hidden">
+        <div class="modal-content sao-panel inventory-modal">
+            <span class="modal-close" id="inventoryClose">&times;</span>
+            <h2>🎒 Инвентарь</h2>
+            <div class="inventory-modal-content" id="inventoryModalContent">
+                <!-- Будет заполнено через JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно характеристик -->
+    <div id="statsModal" class="modal hidden">
+        <div class="modal-content sao-panel stats-modal">
+            <span class="modal-close" id="statsClose">&times;</span>
+            <h2>📊 Характеристики</h2>
+            <div class="stats-modal-content" id="statsModalContent">
+                <!-- Будет заполнено через JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно системного администратора -->
+    <div id="adminModal" class="modal hidden">
+        <div class="modal-content sao-panel admin-modal">
+            <span class="modal-close" id="adminCloseBtn">&times;</span>
+            <h2>🛠 Системный администратор</h2>
+            <div id="adminStatus" class="admin-status"></div>
+
+            <div id="adminLoginSection" class="admin-section">
+                <div class="admin-field">
+                    <label for="adminLogin">Логин</label>
+                    <input type="text" id="adminLogin" class="sao-input">
+                </div>
+                <div class="admin-field">
+                    <label for="adminPassword">Пароль</label>
+                    <input type="password" id="adminPassword" class="sao-input">
+                </div>
+                <button type="button" class="sao-btn sao-btn-primary" id="adminLoginBtn">Войти</button>
+                <div id="adminMessage" class="admin-message"></div>
+            </div>
+
+            <div id="adminControls" class="admin-section hidden">
+                <div class="admin-field">
+                    <span>Вошёл как: <strong id="adminUsernameLabel"></strong></span>
+                    <button type="button" class="sao-btn sao-btn-secondary admin-logout-btn" id="adminLogoutBtn">Выйти</button>
+                </div>
+                <div class="admin-field">
+                    <span>Игрок: <strong id="adminPlayerName"></strong>, LV. <span id="adminPlayerLevel"></span></span>
+                    <span>Колл: <strong id="adminPlayerGold"></strong>, HP: <strong id="adminPlayerHP"></strong></span>
+                </div>
+                <div class="admin-field">
+                    <label for="adminGoldAmount">Добавить Колл</label>
+                    <div class="admin-inline">
+                        <input type="number" id="adminGoldAmount" class="sao-input" value="1000" min="1" step="1">
+                        <button type="button" class="sao-btn sao-btn-action" id="adminAddGoldBtn">Добавить</button>
+                    </div>
+                </div>
+                <div class="admin-field">
+                    <label for="adminXpAmount">Добавить опыт</label>
+                    <div class="admin-inline">
+                        <input type="number" id="adminXpAmount" class="sao-input" value="100" min="1" step="1">
+                        <button type="button" class="sao-btn sao-btn-action" id="adminAddXpBtn">Добавить</button>
+                    </div>
+                </div>
+                <div class="admin-field">
+                    <label>Здоровье</label>
+                    <button type="button" class="sao-btn sao-btn-action" id="adminHealBtn">Полностью восстановить HP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно обучения (для всех классов кроме Безклассового) -->
+    <div id="tutorialModal" class="modal hidden">
+        <div class="modal-content sao-panel tutorial-modal">
+            <h2 id="tutorialTitle">📘 Краткое обучение</h2>
+            <div id="tutorialContent" class="tutorial-content"></div>
+            <button type="button" id="tutorialCloseBtn" class="sao-btn sao-btn-primary">Понятно</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно осмотра предмета -->
+    <div id="itemInspectModal" class="modal hidden">
+        <div class="modal-content sao-panel item-modal">
+            <span class="modal-close" id="itemInspectClose">&times;</span>
+            <div id="itemInspectContent">
+                <!-- Будет заполнено через JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно вкладок персонажа -->
+    <div id="characterTabsModal" class="modal hidden">
+        <div class="modal-content sao-panel character-tabs-modal">
+            <span class="modal-close" id="characterTabsModalClose">&times;</span>
+            <h2 class="sao-panel-title">Персонаж</h2>
+            <div class="character-tabs-modal-tabs">
+                <button type="button" class="character-tab-modal active" data-tab="professions" id="characterTabModalBtnProfessions">Профессии</button>
+                <button type="button" class="character-tab-modal" data-tab="skills" id="characterTabModalBtnSkills">Навыки</button>
+                <button type="button" class="character-tab-modal" data-tab="inventory" id="characterTabModalBtnInventory">Инвентарь</button>
+                <button type="button" class="character-tab-modal" data-tab="equipment" id="characterTabModalBtnEquipment">Экипировка</button>
+                <button type="button" class="character-tab-modal" data-tab="quests" id="characterTabModalBtnQuests">Задания</button>
+            </div>
+            <div class="character-tabs-modal-content">
+                <div id="characterTabModalProfessions" class="character-tab-modal-pane active">
+                    <div class="skills-list" id="professionsListModal"></div>
+                </div>
+                <div id="characterTabModalSkills" class="character-tab-modal-pane">
+                    <div class="skills-list" id="skillsListModal"></div>
+                </div>
+                <div id="characterTabModalInventory" class="character-tab-modal-pane">
+                    <div class="inventory-grid-modal" id="inventoryGridModal"></div>
+                </div>
+                <div id="characterTabModalEquipment" class="character-tab-modal-pane">
+                    <div class="equipment-slots-modal">
+                        <div class="equip-slot" data-slot="weapon">
+                            <div class="equip-slot-label">Оружие</div>
+                            <div class="equip-slot-item" id="equipWeaponModal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="armor">
+                            <div class="equip-slot-label">Броня</div>
+                            <div class="equip-slot-item" id="equipArmorModal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="ring1">
+                            <div class="equip-slot-label">Кольцо 1</div>
+                            <div class="equip-slot-item" id="equipRing1Modal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="ring2">
+                            <div class="equip-slot-label">Кольцо 2</div>
+                            <div class="equip-slot-item" id="equipRing2Modal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="necklace">
+                            <div class="equip-slot-label">Ожерелье</div>
+                            <div class="equip-slot-item" id="equipNecklaceModal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="bracelet1">
+                            <div class="equip-slot-label">Браслет 1</div>
+                            <div class="equip-slot-item" id="equipBracelet1Modal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="bracelet2">
+                            <div class="equip-slot-label">Браслет 2</div>
+                            <div class="equip-slot-item" id="equipBracelet2Modal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="earring1">
+                            <div class="equip-slot-label">Серьга 1</div>
+                            <div class="equip-slot-item" id="equipEarring1Modal">-</div>
+                        </div>
+                        <div class="equip-slot" data-slot="earring2">
+                            <div class="equip-slot-label">Серьга 2</div>
+                            <div class="equip-slot-item" id="equipEarring2Modal">-</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="characterTabModalQuests" class="character-tab-modal-pane">
+                    <div class="character-quests-content-modal" id="characterQuestsContentModal"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tooltip предмета (SAO-style) -->
+    <div id="itemTooltip" class="item-tooltip hidden"></div>
+
+    <script src="game.js"></script>
+</body>
+</html>
